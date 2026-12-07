@@ -1,0 +1,58 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Sign In — FinTrack</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">💰</div>
+    </div>
+    <h1 class="auth-title">Welcome back</h1>
+    <p class="auth-subtitle">Sign in to your FinTrack account</p>
+
+    {% if messages %}
+    {% for msg in messages %}
+    <div class="alert alert-{{ msg.tags|default:'info' }}" style="margin-bottom: 16px;">{{ msg }}</div>
+    {% endfor %}
+    {% endif %}
+
+    <form method="post" autocomplete="on">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input name="username" type="text" class="form-input" placeholder="Enter username" autocomplete="username" required>
+        {% if form.username.errors %}
+        <p class="form-error">{{ form.username.errors.0 }}</p>
+        {% endif %}
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input name="password" type="password" class="form-input" placeholder="Enter password" autocomplete="current-password" required>
+        {% if form.password.errors %}
+        <p class="form-error">{{ form.password.errors.0 }}</p>
+        {% endif %}
+      </div>
+      {% if form.non_field_errors %}
+      <p class="form-error" style="margin-bottom: 16px;">{{ form.non_field_errors.0 }}</p>
+      {% endif %}
+      <button type="submit" class="btn btn-primary w-full" style="justify-content: center; padding: 13px; font-size: 15px;">
+        Sign In
+      </button>
+    </form>
+
+    <div class="divider"></div>
+    <p style="text-align:center; color: var(--text-secondary); font-size: 14px;">
+      Don't have an account? <a href="{% url 'register' %}" class="auth-link">Create one</a>
+    </p>
+  </div>
+</div>
+</body>
+</html>
+

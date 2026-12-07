@@ -1,0 +1,111 @@
+{% extends "tracker/base.html" %}
+{% block title %}{{ action }} Transaction{% endblock %}
+{% block page_title %}{{ action }} Transaction{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'transaction_list' %}" class="btn btn-secondary btn-sm">← Back</a>
+{% endblock %}
+
+{% block content %}
+<div style="max-width: 560px; margin: 0 auto;">
+  <div class="card">
+
+    <!-- Type Toggle -->
+    <div class="tabs" style="margin-bottom: 20px;">
+      <button type="button" class="tab-btn" id="tab-expense" onclick="setType('expense')">💸 Expense</button>
+      <button type="button" class="tab-btn" id="tab-income" onclick="setType('income')">💰 Income</button>
+    </div>
+
+    <form method="post" id="txn-form">
+      {% csrf_token %}
+      <input type="hidden" name="type" id="txn-type" value="{{ form.type.value|default:'expense' }}">
+
+      <!-- Big Amount Input -->
+      <div class="form-group">
+        <label class="form-label">Amount *</label>
+        <div style="position: relative;">
+          <span style="position:absolute; left:16px; top:50%; transform:translateY(-50%); font-size:22px; font-weight:700; color: var(--text-secondary);">{{ currency_symbol }}</span>
+          <input name="amount" type="number" step="0.01" min="0.01" id="amount-input"
+                 class="form-input" style="padding-left:38px; font-size:28px; font-weight:800; height:64px; letter-spacing:-1px;"
+                 placeholder="0.00" value="{{ form.amount.value|default:'' }}" required>
+        </div>
+        {% if form.amount.errors %}<p class="form-error">{{ form.amount.errors.0 }}</p>{% endif %}
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select name="category" class="form-select" id="cat-select">
+            <option value="">No category</option>
+            {% for cat in form.category.field.queryset %}
+            <option value="{{ cat.pk }}"
+              {% if form.category.value|stringformat:'s' == cat.pk|stringformat:'s' %}selected{% endif %}
+              data-type="{{ cat.type }}"
+              data-emoji="{{ cat.emoji }}">{{ cat.emoji }} {{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date *</label>
+          <input name="date" type="date" class="form-input" id="txn-date"
+                 value="{{ form.date.value|default:'' }}" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Note <span style="font-weight:400; text-transform:none; color: var(--text-muted);">(optional)</span></label>
+        <textarea name="note" class="form-input" rows="2"
+                  placeholder="e.g. Lunch with friends">{{ form.note.value|default:'' }}</textarea>
+      </div>
+
+      <div class="flex gap-3" style="margin-top: 24px;">
+        <button type="submit" class="btn btn-primary" style="flex: 1; justify-content: center; padding: 13px; font-size: 15px;">
+          {% if action == 'Edit' %}💾 Save Changes{% else %}✅ Add Transaction{% endif %}
+        </button>
+        <a href="{% url 'transaction_list' %}" class="btn btn-secondary" style="padding: 13px 20px;">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Set today's date if no value
+const dateInput = document.getElementById('txn-date');
+if (!dateInput.value) {
+  dateInput.value = new Date().toISOString().split('T')[0];
+}
+
+// Initialise tab from hidden input
+const currentType = document.getElementById('txn-type').value || 'expense';
+activateTab(currentType);
+
+function setType(type) {
+  document.getElementById('txn-type').value = type;
+  activateTab(type);
+  // Filter categories by type
+  filterCategories(type);
+}
+
+function activateTab(type) {
+  document.getElementById('tab-expense').classList.toggle('active', type === 'expense');
+  document.getElementById('tab-income').classList.toggle('active', type === 'income');
+}
+
+function filterCategories(type) {
+  const sel = document.getElementById('cat-select');
+  Array.from(sel.options).forEach(opt => {
+    if (!opt.value) return; // keep "No category"
+    const t = opt.getAttribute('data-type');
+    opt.hidden = t !== 'both' && t !== type;
+  });
+  // Reset if currently selected is now hidden
+  const selected = sel.options[sel.selectedIndex];
+  if (selected && selected.hidden) sel.value = '';
+}
+
+// Run once on load
+filterCategories(currentType);
+</script>
+{% endblock %}

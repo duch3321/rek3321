@@ -1,0 +1,209 @@
+{% extends "tracker/base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block page_title %}Analytics 📊{% endblock %}
+
+{% block top_actions %}{% endblock %}
+
+{% block content %}
+<!-- Period Tabs -->
+<div class="tabs" style="max-width: 360px; margin-bottom: 24px;">
+  <a href="?period=week"  class="tab-btn {% if period == 'week' %}active{% endif %}">Week</a>
+  <a href="?period=month" class="tab-btn {% if period == 'month' %}active{% endif %}">Month</a>
+  <a href="?period=year"  class="tab-btn {% if period == 'year' %}active{% endif %}">Year</a>
+  <a href="?period=all"   class="tab-btn {% if period == 'all' %}active{% endif %}">All Time</a>
+</div>
+
+<!-- Summary Stats -->
+<div class="stat-grid" style="margin-bottom: 24px;">
+  <div class="stat-card income">
+    <div class="stat-label">Total Income</div>
+    <div class="stat-value income">{{ currency_symbol }}{{ total_income|floatformat:2 }}</div>
+    <span class="stat-icon">📈</span>
+  </div>
+  <div class="stat-card expense">
+    <div class="stat-label">Total Expenses</div>
+    <div class="stat-value expense">{{ currency_symbol }}{{ total_expense|floatformat:2 }}</div>
+    <span class="stat-icon">📉</span>
+  </div>
+  <div class="stat-card balance">
+    <div class="stat-label">Net</div>
+    <div class="stat-value {% if net >= 0 %}positive{% else %}negative{% endif %}">
+      {% if net >= 0 %}+{% endif %}{{ currency_symbol }}{{ net|floatformat:2 }}
+    </div>
+    <span class="stat-icon">⚖️</span>
+  </div>
+</div>
+
+<!-- Bar Chart -->
+<div class="card section" style="margin-bottom: 24px;">
+  <div class="card-header">
+    <span class="card-title">Income vs Expenses</span>
+    <span class="text-muted text-sm">
+      {% if period == 'week' %}Last 7 days{% elif period == 'month' %}This month{% elif period == 'year' %}This year{% else %}Last 30 days{% endif %}
+    </span>
+  </div>
+  <div class="chart-wrap" style="height: 260px;">
+    <canvas id="barChart"></canvas>
+  </div>
+</div>
+
+<!-- Category charts -->
+<div class="dash-grid-2">
+  <!-- Expense doughnut -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Expenses by Category</span>
+    </div>
+    {% if expense_by_cat %}
+    <div class="analytics-doughnut-wrap">
+      <div class="analytics-doughnut-canvas">
+        <canvas id="doughnutChart"></canvas>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 9px; overflow: hidden;">
+        {% for cat in expense_by_cat|slice:":8" %}
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <div style="width: 10px; height: 10px; border-radius: 50%; background: {{ cat.category__color }}; flex-shrink: 0;"></div>
+          <span style="font-size: 13px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+            {{ cat.category__emoji }} {{ cat.category__name }}
+          </span>
+          <span style="font-size: 12px; font-weight: 700; color: var(--text-secondary); flex-shrink:0;">
+            {{ currency_symbol }}{{ cat.total|floatformat:0 }}
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding: 32px;">
+      <div class="empty-icon">🥧</div>
+      <p>No expense data for this period.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Income by category bars -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Income by Category</span>
+    </div>
+    {% if income_by_cat %}
+    <div style="display: flex; flex-direction: column; gap: 14px;">
+      {% for cat in income_by_cat %}
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 14px;">
+          <span style="display:flex; align-items:center; gap:7px; font-weight:600;">
+            <span style="width:26px; height:26px; border-radius:7px; background:{{ cat.category__color }}22; display:inline-flex; align-items:center; justify-content:center; font-size:14px;">{{ cat.category__emoji }}</span>
+            {{ cat.category__name }}
+          </span>
+          <span style="font-weight: 700; color: var(--income-color);">{{ currency_symbol }}{{ cat.total|floatformat:2 }}</span>
+        </div>
+        <div class="progress-bar-wrap" style="height: 5px;">
+          <div class="progress-bar-fill income-bar-{{ forloop.counter }}"
+               style="width: 0%; background: {{ cat.category__color }};"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding: 32px;">
+      <div class="empty-icon">💰</div>
+      <p>No income data for this period.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const timeData   = {{ time_series_json|safe }};
+const catData    = {{ expense_cat_json|safe }};
+const totalInc   = {{ total_income_f }};
+const incomeCats = {{ income_by_cat|length }};
+const isDark     = document.documentElement.getAttribute('data-theme') === 'dark';
+const gridClr    = isDark ? '#2a2a3a' : '#f3f4f6';
+const tickClr    = isDark ? '#9ca3af' : '#6b7280';
+
+// --- Bar chart: Income vs Expense ---
+const barCtx = document.getElementById('barChart').getContext('2d');
+new Chart(barCtx, {
+  type: 'bar',
+  data: {
+    labels: timeData.map(d => d.label),
+    datasets: [
+      {
+        label: 'Income',
+        data: timeData.map(d => d.income),
+        backgroundColor: 'rgba(16,185,129,0.75)',
+        borderRadius: 6,
+        borderSkipped: false,
+      },
+      {
+        label: 'Expenses',
+        data: timeData.map(d => d.expense),
+        backgroundColor: 'rgba(239,68,68,0.75)',
+        borderRadius: 6,
+        borderSkipped: false,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { labels: { color: tickClr, font: { size: 13 }, boxWidth: 14, padding: 16 } },
+      tooltip: { callbacks: { label: ctx => ` $${ctx.parsed.y.toFixed(2)}` } }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: tickClr, maxRotation: 0, font: { size: 11 } }, border: { display: false } },
+      y: { grid: { color: gridClr }, ticks: { color: tickClr, font: { size: 11 }, callback: v => '$' + v }, border: { display: false }, beginAtZero: true }
+    }
+  }
+});
+
+// --- Doughnut: expense by category ---
+const dCtx = document.getElementById('doughnutChart');
+if (dCtx && catData.length > 0) {
+  new Chart(dCtx.getContext('2d'), {
+    type: 'doughnut',
+    data: {
+      labels: catData.map(c => c.emoji + ' ' + c.name),
+      datasets: [{
+        data: catData.map(c => c.total),
+        backgroundColor: catData.map(c => c.color),
+        borderWidth: 2,
+        borderColor: isDark ? '#1a1a24' : '#fff',
+        hoverOffset: 6,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '68%',
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` $${ctx.parsed.toFixed(2)}` } }
+      }
+    }
+  });
+}
+
+// --- Income bars (animated) ---
+{% if income_by_cat %}
+const incomeCatData = [
+  {% for cat in income_by_cat %}
+  { total: {{ cat.total }}, idx: {{ forloop.counter }} }{% if not forloop.last %},{% endif %}
+  {% endfor %}
+];
+if (totalInc > 0) {
+  incomeCatData.forEach((item, i) => {
+    const bar = document.querySelector('.income-bar-' + item.idx);
+    if (bar) {
+      const pct = Math.min((item.total / totalInc) * 100, 100).toFixed(1);
+      setTimeout(() => { bar.style.width = pct + '%'; }, 100 + i * 80);
+    }
+  });
+}
+{% endif %}
+</script>
+{% endblock %}

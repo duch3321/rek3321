@@ -1,0 +1,86 @@
+{% extends "tracker/base.html" %}
+{% block title %}Piggy Banks{% endblock %}
+{% block page_title %}Piggy Banks 🐷{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'piggybank_add' %}" class="btn btn-primary btn-sm">+ New Piggy Bank</a>
+{% endblock %}
+
+{% block content %}
+
+{% if active %}
+<div class="section">
+  <h2 style="font-size: 15px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 16px;">Active Goals</h2>
+  <div class="piggy-grid">
+    {% for pb in active %}
+    <a class="piggy-card" href="{% url 'piggybank_detail' pb.pk %}">
+      <div class="piggy-header">
+        <div class="piggy-emoji-wrap" style="background: {{ pb.color }}22;">
+          {{ pb.emoji }}
+        </div>
+        <div>
+          <div class="piggy-name">{{ pb.name }}</div>
+          {% if pb.deadline %}
+          <div class="piggy-deadline">
+            🗓️ {{ pb.deadline|date:"M d, Y" }}
+            {% if pb.days_remaining is not None %}
+              · {% if pb.days_remaining > 0 %}{{ pb.days_remaining }} days left{% elif pb.days_remaining == 0 %}Today!{% else %}<span style="color: var(--expense-color);">Overdue</span>{% endif %}
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      <div class="piggy-amounts">
+        <span class="piggy-current">{{ currency_symbol }}{{ pb.current_amount|floatformat:0 }}</span>
+        <span class="piggy-goal">/ {{ currency_symbol }}{{ pb.goal_amount|floatformat:0 }}</span>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" style="width: {{ pb.progress_percent }}%; background: {{ pb.color }};"></div>
+      </div>
+      <div class="progress-label">
+        <span style="color: {{ pb.color }}; font-weight: 600;">{{ pb.progress_percent }}% saved</span>
+        <span>{{ currency_symbol }}{{ pb.remaining_amount|floatformat:2 }} to go</span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% else %}
+<div class="card">
+  <div class="empty-state">
+    <div class="empty-icon">🐷</div>
+    <h3>No piggy banks yet</h3>
+    <p class="mb-4">Create a savings goal — vacation, gadget, emergency fund…</p>
+    <a href="{% url 'piggybank_add' %}" class="btn btn-primary">Create Piggy Bank</a>
+  </div>
+</div>
+{% endif %}
+
+{% if completed %}
+<div class="section">
+  <h2 style="font-size: 15px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 16px;">🎉 Completed Goals</h2>
+  <div class="piggy-grid">
+    {% for pb in completed %}
+    <a class="piggy-card" href="{% url 'piggybank_detail' pb.pk %}" style="opacity: 0.7;">
+      <div class="piggy-header">
+        <div class="piggy-emoji-wrap" style="background: var(--income-bg);">{{ pb.emoji }}</div>
+        <div>
+          <div class="piggy-name">{{ pb.name }} ✅</div>
+          <div class="piggy-deadline">Goal reached!</div>
+        </div>
+      </div>
+      <div class="piggy-amounts">
+        <span class="piggy-current" style="color: var(--income-color);">{{ currency_symbol }}{{ pb.current_amount|floatformat:0 }}</span>
+        <span class="piggy-goal">/ {{ currency_symbol }}{{ pb.goal_amount|floatformat:0 }}</span>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" style="width: 100%; background: var(--income-color);"></div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+

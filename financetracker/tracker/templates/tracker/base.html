@@ -1,0 +1,203 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="{% if user_profile and user_profile.dark_mode %}dark{% else %}light{% endif %}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>{% block title %}REK{% endblock %} — REK</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
+</head>
+<body>
+
+{% csrf_token %}
+
+<div class="app-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <a class="sidebar-logo" href="{% url 'dashboard' %}">
+      <div class="sidebar-logo-icon">💰</div>
+      <span class="sidebar-logo-text">REK</span>
+    </a>
+
+    <nav class="sidebar-nav">
+      <span class="nav-label">Main</span>
+
+      <a href="{% url 'dashboard' %}"
+         class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+        <span class="nav-icon">🏠</span>Dashboard
+      </a>
+
+      <a href="{% url 'transaction_list' %}"
+         class="nav-item {% if 'transaction' in request.resolver_match.url_name and 'recurring' not in request.resolver_match.url_name %}active{% endif %}">
+        <span class="nav-icon">💳</span>Transactions
+      </a>
+
+      <a href="{% url 'analytics' %}"
+         class="nav-item {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}">
+        <span class="nav-icon">📊</span>Analytics
+      </a>
+
+      <span class="nav-label">Savings</span>
+
+      <a href="{% url 'piggybank_list' %}"
+         class="nav-item {% if 'piggybank' in request.resolver_match.url_name %}active{% endif %}">
+        <span class="nav-icon">🐷</span>Piggy Banks
+      </a>
+
+      <span class="nav-label">Manage</span>
+
+      <a href="{% url 'category_list' %}"
+         class="nav-item {% if 'category' in request.resolver_match.url_name %}active{% endif %}">
+        <span class="nav-icon">🏷️</span>Categories
+      </a>
+
+      <a href="{% url 'recurring_list' %}"
+         class="nav-item {% if 'recurring' in request.resolver_match.url_name %}active{% endif %}">
+        <span class="nav-icon">🔄</span>Recurring
+      </a>
+
+      <a href="{% url 'settings' %}"
+         class="nav-item {% if request.resolver_match.url_name == 'settings' %}active{% endif %}">
+        <span class="nav-icon">⚙️</span>Settings
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar">{{ user_profile.avatar_emoji|default:"👤" }}</div>
+        <div style="min-width:0;">
+          <div class="user-name">{{ request.user.get_full_name|default:request.user.username }}</div>
+          <div class="user-email" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ request.user.email }}</div>
+        </div>
+      </div>
+      <a href="{% url 'logout' %}" class="nav-item mt-2" style="color: #ef4444; margin-top: 8px;">
+        <span class="nav-icon">🚪</span>Sign out
+      </a>
+    </div>
+  </aside>
+
+  <!-- Overlay for mobile -->
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+  <!-- Main content -->
+  <main class="main-content">
+    <div class="top-bar">
+      <div class="top-bar-left">
+        <button class="hamburger" id="hamburger" aria-label="Open menu">☰</button>
+        <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
+      </div>
+      <div class="top-bar-actions">
+        {% block top_actions %}
+        <a href="{% url 'transaction_add' %}" class="btn btn-primary btn-sm">+ Add</a>
+        {% endblock %}
+        <button onclick="toggleTheme()" class="btn btn-ghost btn-icon" title="Toggle dark mode" id="theme-btn">
+          {% if user_profile and user_profile.dark_mode %}🌞{% else %}🌙{% endif %}
+        </button>
+      </div>
+    </div>
+
+    <!-- Flash messages -->
+    {% if messages %}
+    <div class="messages-container">
+      {% for msg in messages %}
+      <div class="alert alert-{% if msg.tags %}{{ msg.tags }}{% else %}info{% endif %}">
+        {% if 'success' in msg.tags %}✅{% elif 'error' in msg.tags %}❌{% else %}ℹ️{% endif %}
+        <span>{{ msg }}</span>
+        <button onclick="this.parentElement.remove()" style="margin-left:auto;background:none;border:none;cursor:pointer;opacity:.5;font-size:18px;line-height:1;">×</button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="content-area">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+
+<!-- Mobile Bottom Navigation -->
+<nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+  <a href="{% url 'dashboard' %}"
+     class="mobile-nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+    <span class="mobile-nav-icon">🏠</span>
+    <span>Home</span>
+  </a>
+  <a href="{% url 'transaction_list' %}"
+     class="mobile-nav-item {% if request.resolver_match.url_name == 'transaction_list' %}active{% endif %}">
+    <span class="mobile-nav-icon">💳</span>
+    <span>Txns</span>
+  </a>
+  <a href="{% url 'transaction_add' %}"
+     class="mobile-nav-item mobile-nav-add {% if request.resolver_match.url_name == 'transaction_add' %}active{% endif %}">
+    <span class="mobile-nav-icon">➕</span>
+    <span>Add</span>
+  </a>
+  <a href="{% url 'piggybank_list' %}"
+     class="mobile-nav-item {% if 'piggybank' in request.resolver_match.url_name %}active{% endif %}">
+    <span class="mobile-nav-icon">🐷</span>
+    <span>Goals</span>
+  </a>
+  <a href="{% url 'analytics' %}"
+     class="mobile-nav-item {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}">
+    <span class="mobile-nav-icon">📊</span>
+    <span>Stats</span>
+  </a>
+</nav>
+
+<!-- Chart.js (browser-loaded from CDN) -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script>
+  // ---- Sidebar mobile toggle ----
+  const hamburger = document.getElementById('hamburger');
+  const sidebar   = document.getElementById('sidebar');
+  const overlay   = document.getElementById('sidebar-overlay');
+
+  hamburger?.addEventListener('click', () => {
+    sidebar.classList.toggle('open');
+    overlay.classList.toggle('open');
+  });
+  overlay?.addEventListener('click', () => {
+    sidebar.classList.remove('open');
+    overlay.classList.remove('open');
+  });
+
+  // ---- Dark-mode toggle ----
+  function getCsrf() {
+    // Get from the {% csrf_token %} hidden input Django rendered at page top
+    const inp = document.querySelector('[name=csrfmiddlewaretoken]');
+    return inp ? inp.value : '';
+  }
+
+  function toggleTheme() {
+    const html  = document.documentElement;
+    const isDark = html.getAttribute('data-theme') === 'dark';
+    const next   = isDark ? 'light' : 'dark';
+    html.setAttribute('data-theme', next);
+    document.getElementById('theme-btn').textContent = isDark ? '🌙' : '🌞';
+
+    // Persist to server
+    fetch('/settings/?ajax=theme', {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': getCsrf(),
+        'Content-Type': 'application/x-www-form-urlencoded'
+      },
+      body: 'dark_mode=' + (isDark ? '0' : '1')
+    });
+  }
+
+  // ---- Auto-dismiss alerts after 5s ----
+  setTimeout(() => {
+    document.querySelectorAll('.alert').forEach(el => {
+      el.style.transition = 'opacity 0.5s ease';
+      el.style.opacity = '0';
+      setTimeout(() => el.remove(), 500);
+    });
+  }, 5000);
+</script>
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>

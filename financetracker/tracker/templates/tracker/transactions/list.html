@@ -1,0 +1,88 @@
+{% extends "tracker/base.html" %}
+{% block title %}Transactions{% endblock %}
+{% block page_title %}Transactions{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'transaction_add' %}" class="btn btn-primary btn-sm">+ Add Transaction</a>
+{% endblock %}
+
+{% block content %}
+<!-- Filter Bar -->
+<form method="get" class="filter-bar">
+  <input name="search" type="text" class="form-input" placeholder="🔍 Search..." value="{{ filters.search }}" style="max-width: 200px;">
+  <select name="type" class="form-select" style="max-width: 150px;">
+    <option value="">All Types</option>
+    <option value="expense" {% if filters.type == 'expense' %}selected{% endif %}>💸 Expense</option>
+    <option value="income" {% if filters.type == 'income' %}selected{% endif %}>💰 Income</option>
+  </select>
+  <select name="category" class="form-select" style="max-width: 180px;">
+    <option value="">All Categories</option>
+    {% for cat in categories %}
+    <option value="{{ cat.pk }}" {% if filters.category == cat.pk|stringformat:'s' %}selected{% endif %}>{{ cat.emoji }} {{ cat.name }}</option>
+    {% endfor %}
+  </select>
+  <input name="date_from" type="date" class="form-input" value="{{ filters.date_from }}" style="max-width: 160px;" title="From date">
+  <input name="date_to" type="date" class="form-input" value="{{ filters.date_to }}" style="max-width: 160px;" title="To date">
+  <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+  {% if filters.search or filters.type or filters.category or filters.date_from or filters.date_to %}
+  <a href="{% url 'transaction_list' %}" class="btn btn-secondary btn-sm">Clear</a>
+  {% endif %}
+</form>
+
+<div class="card">
+  {% if transactions %}
+  <div class="txn-list">
+    {% for txn in transactions %}
+    <div class="txn-item">
+      <div class="txn-emoji" style="background: {% if txn.category %}{{ txn.category.color }}22{% else %}var(--bg-card2){% endif %};">
+        {{ txn.category.emoji|default:"💳" }}
+      </div>
+      <div class="txn-info">
+        <div class="txn-name">{{ txn.category.name|default:"Uncategorized" }}</div>
+        <div class="txn-date">{{ txn.date|date:"M d, Y" }}</div>
+        {% if txn.note %}<div class="txn-note">{{ txn.note }}</div>{% endif %}
+      </div>
+      <div class="txn-right">
+        <span class="type-pill {{ txn.type }}">{{ txn.type|capfirst }}</span>
+        <span class="txn-amount {{ txn.type }}">
+          {% if txn.type == 'income' %}+{% else %}−{% endif %}{{ currency_symbol }}{{ txn.amount|floatformat:2 }}
+        </span>
+        <div class="txn-actions">
+          <a href="{% url 'transaction_edit' txn.pk %}" class="btn btn-ghost btn-icon btn-sm" title="Edit">✏️</a>
+          <a href="{% url 'transaction_delete' txn.pk %}" class="btn btn-ghost btn-icon btn-sm" title="Delete">🗑️</a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Pagination -->
+  {% if transactions.has_other_pages %}
+  <div class="pagination">
+    {% if transactions.has_previous %}
+    <a href="?page={{ transactions.previous_page_number }}&type={{ filters.type }}&category={{ filters.category }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&search={{ filters.search|urlencode }}" class="page-link">← Prev</a>
+    {% endif %}
+    {% for num in transactions.paginator.page_range %}
+    {% if transactions.number == num %}
+    <span class="page-link active">{{ num }}</span>
+    {% elif num > transactions.number|add:'-3' and num < transactions.number|add:'3' %}
+    <a href="?page={{ num }}&type={{ filters.type }}&category={{ filters.category }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&search={{ filters.search|urlencode }}" class="page-link">{{ num }}</a>
+    {% endif %}
+    {% endfor %}
+    {% if transactions.has_next %}
+    <a href="?page={{ transactions.next_page_number }}&type={{ filters.type }}&category={{ filters.category }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&search={{ filters.search|urlencode }}" class="page-link">Next →</a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">💳</div>
+    <h3>No transactions found</h3>
+    <p class="mb-4">{% if filters.search or filters.type %}Try adjusting your filters{% else %}Start by adding your first transaction{% endif %}</p>
+    <a href="{% url 'transaction_add' %}" class="btn btn-primary">+ Add Transaction</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+

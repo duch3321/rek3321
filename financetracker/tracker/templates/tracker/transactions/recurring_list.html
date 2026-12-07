@@ -1,0 +1,48 @@
+{% extends "tracker/base.html" %}
+{% block title %}Recurring Transactions{% endblock %}
+{% block page_title %}Recurring Transactions{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'recurring_add' %}" class="btn btn-primary btn-sm">+ Add Recurring</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  {% if recurring %}
+  <div class="txn-list">
+    {% for rec in recurring %}
+    <div class="txn-item">
+      <div class="txn-emoji" style="background: var(--accent-light);">
+        {{ rec.category.emoji|default:"🔄" }}
+      </div>
+      <div class="txn-info">
+        <div class="txn-name">{{ rec.note|default:rec.category.name|default:"Recurring" }}</div>
+        <div class="txn-date">
+          <span class="type-pill {{ rec.type }}" style="font-size: 11px; padding: 2px 8px;">{{ rec.type|capfirst }}</span>
+          &nbsp;{{ rec.frequency|capfirst }}
+          · Next: <strong>{{ rec.next_date|date:"M d, Y" }}</strong>
+          {% if rec.end_date %} · Ends: {{ rec.end_date|date:"M d" }}{% endif %}
+        </div>
+      </div>
+      <div class="txn-right">
+        <span class="txn-amount {{ rec.type }}">
+          {% if rec.type == 'income' %}+{% else %}−{% endif %}{{ currency_symbol }}{{ rec.amount|floatformat:2 }}
+        </span>
+        <div class="txn-actions" style="opacity: 1;">
+          <a href="{% url 'recurring_delete' rec.pk %}" class="btn btn-ghost btn-icon btn-sm" title="Delete">🗑️</a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">🔄</div>
+    <h3>No recurring transactions</h3>
+    <p class="mb-4">Set up regular income or expenses that repeat automatically.</p>
+    <a href="{% url 'recurring_add' %}" class="btn btn-primary">+ Add Recurring</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+

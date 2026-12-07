@@ -1,0 +1,76 @@
+{% extends "tracker/base.html" %}
+{% block title %}Categories{% endblock %}
+{% block page_title %}Categories{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'category_add' %}" class="btn btn-primary btn-sm">+ New Category</a>
+{% endblock %}
+
+{% block content %}
+<div class="split-grid">
+  <!-- Expense Categories -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">💸 Expense Categories</span>
+      <span class="text-muted text-sm">{{ expense_cats.count }} total</span>
+    </div>
+    {% if expense_cats %}
+    <div style="display: flex; flex-direction: column; gap: 4px;">
+      {% for cat in expense_cats %}
+      <div class="txn-item">
+        <div class="txn-emoji" style="background: {{ cat.color }}22; border-radius: 10px;">
+          {{ cat.emoji }}
+        </div>
+        <div class="txn-info">
+          <div class="txn-name">{{ cat.name }}</div>
+          <div class="txn-date">{{ cat.transactions.count }} transaction{{ cat.transactions.count|pluralize }}</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <div style="width: 12px; height: 12px; border-radius: 50%; background: {{ cat.color }};"></div>
+          <div class="txn-actions" style="opacity: 1;">
+            <a href="{% url 'category_edit' cat.pk %}" class="btn btn-ghost btn-icon btn-sm">✏️</a>
+            <a href="{% url 'category_delete' cat.pk %}" class="btn btn-ghost btn-icon btn-sm">🗑️</a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-muted text-sm">No expense categories yet.</p>
+    {% endif %}
+  </div>
+
+  <!-- Income Categories -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">💰 Income Categories</span>
+      <span class="text-muted text-sm">{{ income_cats.count }} total</span>
+    </div>
+    {% if income_cats %}
+    <div style="display: flex; flex-direction: column; gap: 4px;">
+      {% for cat in income_cats %}
+      <div class="txn-item">
+        <div class="txn-emoji" style="background: {{ cat.color }}22; border-radius: 10px;">
+          {{ cat.emoji }}
+        </div>
+        <div class="txn-info">
+          <div class="txn-name">{{ cat.name }}</div>
+          <div class="txn-date">{{ cat.transactions.count }} transaction{{ cat.transactions.count|pluralize }}</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <div style="width: 12px; height: 12px; border-radius: 50%; background: {{ cat.color }};"></div>
+          <div class="txn-actions" style="opacity: 1;">
+            <a href="{% url 'category_edit' cat.pk %}" class="btn btn-ghost btn-icon btn-sm">✏️</a>
+            <a href="{% url 'category_delete' cat.pk %}" class="btn btn-ghost btn-icon btn-sm">🗑️</a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-muted text-sm">No income categories yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,21 @@
+{% extends "tracker/base.html" %}
+{% block title %}Confirm Delete{% endblock %}
+{% block page_title %}Confirm Delete{% endblock %}
+
+{% block content %}
+<div class="card confirm-card">
+  <div style="text-align: center; padding: 16px 0;">
+    <div style="font-size: 56px; margin-bottom: 16px;">🗑️</div>
+    <h2 style="font-size: 20px; font-weight: 700; margin-bottom: 8px;">Delete {{ type }}?</h2>
+    <p style="color: var(--text-secondary); margin-bottom: 28px;">
+      Are you sure you want to delete <strong>{{ object }}</strong>? This cannot be undone.
+    </p>
+    <form method="post" style="display: flex; gap: 12px; justify-content: center;">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-danger">Yes, Delete</button>
+      <a href="javascript:history.back()" class="btn btn-secondary">Cancel</a>
+    </form>
+  </div>
+</div>
+{% endblock %}
+

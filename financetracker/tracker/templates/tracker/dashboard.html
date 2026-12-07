@@ -1,0 +1,244 @@
+{% extends "tracker/base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- Stat Cards -->
+<div class="stat-grid" style="margin-bottom: 24px;">
+  <div class="stat-card total">
+    <div class="stat-label">Total Balance</div>
+    <div class="stat-value {% if total_balance >= 0 %}positive{% else %}negative{% endif %}">
+      {{ currency_symbol }}{{ total_balance|floatformat:2 }}
+    </div>
+    <span class="stat-icon">💰</span>
+  </div>
+  <div class="stat-card income">
+    <div class="stat-label">This Month Income</div>
+    <div class="stat-value income">+{{ currency_symbol }}{{ monthly_income|floatformat:2 }}</div>
+    <span class="stat-icon">📈</span>
+  </div>
+  <div class="stat-card expense">
+    <div class="stat-label">This Month Expenses</div>
+    <div class="stat-value expense">-{{ currency_symbol }}{{ monthly_expense|floatformat:2 }}</div>
+    <span class="stat-icon">📉</span>
+  </div>
+  <div class="stat-card balance">
+    <div class="stat-label">Monthly Net</div>
+    <div class="stat-value {% if monthly_balance >= 0 %}positive{% else %}negative{% endif %}">
+      {% if monthly_balance >= 0 %}+{% endif %}{{ currency_symbol }}{{ monthly_balance|floatformat:2 }}
+    </div>
+    <span class="stat-icon">⚖️</span>
+  </div>
+</div>
+
+<!-- Middle row: Chart + Category breakdown -->
+<div class="dash-grid-2" style="margin-bottom: 24px;">
+
+  <!-- 7-day spending bar chart -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Last 7 Days Spending</span>
+      <a href="{% url 'analytics' %}" class="btn btn-ghost btn-sm">Full Analytics →</a>
+    </div>
+    <div class="chart-wrap" style="height: 190px;">
+      <canvas id="weekChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Top categories this month -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Top Expenses This Month</span>
+    </div>
+    {% if category_spending %}
+    <div style="display: flex; flex-direction: column; gap: 14px;">
+      {% for cat in category_spending %}
+      <div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 6px; align-items: center;">
+          <span style="font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 7px;">
+            <span style="width:28px; height:28px; border-radius:7px; background:{{ cat.category__color }}22; display:inline-flex; align-items:center; justify-content:center; font-size:15px;">{{ cat.category__emoji }}</span>
+            {{ cat.category__name }}
+          </span>
+          <span style="font-weight: 700; font-size: 14px; color: var(--expense-color);">{{ currency_symbol }}{{ cat.total|floatformat:2 }}</span>
+        </div>
+        <div class="progress-bar-wrap" style="height: 5px;">
+          <div class="progress-bar-fill" id="cat-bar-{{ forloop.counter }}" style="width: 0%; background: {{ cat.category__color }};"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding: 32px 0;">
+      <div class="empty-icon" style="font-size:36px;">📊</div>
+      <p>No expenses this month yet.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Bottom row: Recent transactions + Piggy banks -->
+<div class="dash-grid-3">
+
+  <!-- Recent Transactions (wider) -->
+  <div class="card dash-span-2">
+    <div class="card-header">
+      <span class="card-title">Recent Transactions</span>
+      <a href="{% url 'transaction_list' %}" class="btn btn-ghost btn-sm">See All →</a>
+    </div>
+    {% if recent_transactions %}
+    <div class="txn-list">
+      {% for txn in recent_transactions %}
+      <div class="txn-item">
+        <div class="txn-emoji" style="background: {% if txn.category %}{{ txn.category.color }}22{% else %}var(--bg-card2){% endif %};">
+          {{ txn.category.emoji|default:"💳" }}
+        </div>
+        <div class="txn-info">
+          <div class="txn-name">{{ txn.category.name|default:"Uncategorized" }}</div>
+          <div class="txn-date">
+            {{ txn.date|date:"M d, Y" }}
+            {% if txn.note %}<span style="opacity:.6;"> · {{ txn.note|truncatechars:28 }}</span>{% endif %}
+          </div>
+        </div>
+        <div class="txn-right">
+          <span class="txn-amount {{ txn.type }}">
+            {% if txn.type == 'income' %}+{% else %}−{% endif %}{{ currency_symbol }}{{ txn.amount|floatformat:2 }}
+          </span>
+          <div class="txn-actions">
+            <a href="{% url 'transaction_edit' txn.pk %}" class="btn btn-ghost btn-icon btn-sm" title="Edit">✏️</a>
+            <a href="{% url 'transaction_delete' txn.pk %}" class="btn btn-ghost btn-icon btn-sm" title="Delete">🗑️</a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div style="text-align: center; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border);">
+      <a href="{% url 'transaction_add' %}" class="btn btn-primary btn-sm">+ Add Transaction</a>
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding: 40px 20px;">
+      <div class="empty-icon">💳</div>
+      <h3>No transactions yet</h3>
+      <p class="mb-4">Start tracking your finances!</p>
+      <a href="{% url 'transaction_add' %}" class="btn btn-primary btn-sm">Add First Transaction</a>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Piggy Banks -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">🐷 Piggy Banks</span>
+      <a href="{% url 'piggybank_list' %}" class="btn btn-ghost btn-sm">All →</a>
+    </div>
+    {% if piggy_banks %}
+    <div style="display: flex; flex-direction: column; gap: 18px;">
+      {% for pb in piggy_banks %}
+      <a href="{% url 'piggybank_detail' pb.pk %}" style="text-decoration: none; color: inherit; display: block;">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+          <div style="width:36px; height:36px; border-radius:10px; background:{{ pb.color }}22; display:flex; align-items:center; justify-content:center; font-size:19px; flex-shrink:0;">
+            {{ pb.emoji }}
+          </div>
+          <div style="flex: 1; min-width: 0;">
+            <div style="font-weight: 600; font-size: 13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ pb.name }}</div>
+            <div style="font-size: 11px; color: var(--text-muted);">{{ currency_symbol }}{{ pb.current_amount|floatformat:0 }} / {{ currency_symbol }}{{ pb.goal_amount|floatformat:0 }}</div>
+          </div>
+          <span style="font-size: 12px; font-weight: 800; color: {{ pb.color }}; flex-shrink:0;">{{ pb.progress_percent }}%</span>
+        </div>
+        <div class="progress-bar-wrap" style="height: 6px;">
+          <div class="progress-bar-fill" style="width: {{ pb.progress_percent }}%; background: {{ pb.color }};"></div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    <div style="text-align:center; margin-top:16px; padding-top:16px; border-top:1px solid var(--border);">
+      <a href="{% url 'piggybank_add' %}" class="btn btn-secondary btn-sm">+ New Goal</a>
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding: 40px 20px;">
+      <div class="empty-icon">🐷</div>
+      <h3>No piggy banks</h3>
+      <p class="mb-4">Create a savings goal!</p>
+      <a href="{% url 'piggybank_add' %}" class="btn btn-primary btn-sm">Create One</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Upcoming Recurring -->
+{% if upcoming_recurring %}
+<div style="margin-top: 24px;">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">🔄 Upcoming Recurring Transactions</span>
+      <a href="{% url 'recurring_list' %}" class="btn btn-ghost btn-sm">Manage →</a>
+    </div>
+    <div class="txn-list">
+      {% for rec in upcoming_recurring %}
+      <div class="txn-item">
+        <div class="txn-emoji" style="background: var(--accent-light);">
+          {{ rec.category.emoji|default:"🔄" }}
+        </div>
+        <div class="txn-info">
+          <div class="txn-name">{{ rec.note|default:rec.category.name|default:"Recurring" }}</div>
+          <div class="txn-date">
+            <span class="type-pill {{ rec.type }}" style="font-size:11px; padding:2px 7px;">{{ rec.type|capfirst }}</span>
+            &nbsp;{{ rec.frequency|capfirst }} · Due: <strong>{{ rec.next_date|date:"M d" }}</strong>
+          </div>
+        </div>
+        <span class="txn-amount {{ rec.type }}">
+          {% if rec.type == 'income' %}+{% else %}−{% endif %}{{ currency_symbol }}{{ rec.amount|floatformat:2 }}
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const weekData = {{ daily_data|safe }};
+const catData  = {{ cat_data_json|safe }};
+const totalExp = {{ monthly_expense|default:0 }};
+const isDark   = document.documentElement.getAttribute('data-theme') === 'dark';
+const gridClr  = isDark ? '#2a2a3a' : '#f3f4f6';
+const tickClr  = isDark ? '#9ca3af' : '#6b7280';
+
+// --- Bar chart ---
+const ctx = document.getElementById('weekChart').getContext('2d');
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: weekData.map(d => d.day),
+    datasets: [{
+      label: 'Spending',
+      data: weekData.map(d => d.amount),
+      backgroundColor: weekData.map(d => d.amount > 0 ? 'rgba(108,99,255,0.78)' : 'rgba(108,99,255,0.18)'),
+      borderRadius: 8,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` $${ctx.parsed.y.toFixed(2)}` } } },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: tickClr, font: { size: 12 } }, border: { display: false } },
+      y: { grid: { color: gridClr }, ticks: { color: tickClr, font: { size: 11 }, callback: v => '$' + v }, border: { display: false }, beginAtZero: true }
+    }
+  }
+});
+
+// --- Category progress bars (animated) ---
+catData.forEach((cat, i) => {
+  const bar = document.getElementById('cat-bar-' + (i + 1));
+  if (bar && totalExp > 0) {
+    const pct = Math.min((cat.total / totalExp) * 100, 100);
+    setTimeout(() => { bar.style.width = pct.toFixed(1) + '%'; }, 100 + i * 80);
+  }
+});
+</script>
+{% endblock %}

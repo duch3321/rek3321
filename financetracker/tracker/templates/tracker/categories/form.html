@@ -1,0 +1,88 @@
+{% extends "tracker/base.html" %}
+{% block title %}{{ action }} Category{% endblock %}
+{% block page_title %}{{ action }} Category{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'category_list' %}" class="btn btn-secondary btn-sm">← Back</a>
+{% endblock %}
+
+{% block content %}
+<div style="max-width: 480px; margin: 0 auto;">
+  <div class="card">
+    <form method="post">
+      {% csrf_token %}
+
+      <div class="form-group">
+        <label class="form-label">Category Name *</label>
+        <input name="name" type="text" class="form-input" placeholder="e.g. Coffee & Drinks" value="{{ form.name.value|default:'' }}" required>
+        {% if form.name.errors %}<p class="form-error">{{ form.name.errors.0 }}</p>{% endif %}
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Icon / Emoji</label>
+          <!-- Emoji picker -->
+          <div style="margin-bottom: 10px;">
+            <input type="hidden" name="emoji" id="emoji-value" value="{{ form.emoji.value|default:'📁' }}">
+            <div id="emoji-preview" style="font-size: 32px; cursor: pointer; padding: 8px; border: 1.5px solid var(--border); border-radius: 10px; text-align: center; width: 60px;">
+              {{ form.emoji.value|default:'📁' }}
+            </div>
+          </div>
+          <div id="emoji-grid" style="display: flex; flex-wrap: wrap; gap: 6px; max-height: 160px; overflow-y: auto; padding: 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card2);">
+            {% for val, label in form.emoji.field.choices %}
+            <button type="button" onclick="selectEmoji('{{ val }}')" title="{{ label }}"
+              style="font-size: 20px; padding: 4px 6px; border: 1.5px solid transparent; border-radius: 7px; cursor: pointer; background: none; transition: all 0.15s;"
+              class="emoji-btn {% if form.emoji.value == val %}selected{% endif %}">{{ val }}</button>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Color</label>
+          <input type="hidden" name="color" id="color-value" value="{{ form.color.value|default:'#6C63FF' }}">
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;">
+            {% for val, label in form.color.field.choices %}
+            <button type="button" onclick="selectColor('{{ val }}')" title="{{ label }}"
+              style="width: 36px; height: 36px; border-radius: 8px; background: {{ val }}; border: 3px solid {% if form.color.value == val %}#333{% else %}transparent{% endif %}; cursor: pointer; transition: all 0.15s;"
+              id="color-btn-{{ forloop.counter }}"></button>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Type *</label>
+        <select name="type" class="form-select">
+          <option value="expense" {% if form.type.value == 'expense' %}selected{% endif %}>💸 Expense</option>
+          <option value="income" {% if form.type.value == 'income' %}selected{% endif %}>💰 Income</option>
+          <option value="both" {% if form.type.value == 'both' %}selected{% endif %}>↔️ Both</option>
+        </select>
+      </div>
+
+      <div class="flex gap-3 mt-4">
+        <button type="submit" class="btn btn-primary" style="flex:1; justify-content:center;">
+          {% if action == 'Edit' %}Save Changes{% else %}Create Category{% endif %}
+        </button>
+        <a href="{% url 'category_list' %}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function selectEmoji(val) {
+  document.getElementById('emoji-value').value = val;
+  document.getElementById('emoji-preview').textContent = val;
+  document.querySelectorAll('.emoji-btn').forEach(b => b.style.borderColor = 'transparent');
+  event.target.style.borderColor = 'var(--accent)';
+}
+function selectColor(val) {
+  document.getElementById('color-value').value = val;
+  document.querySelectorAll('[id^="color-btn-"]').forEach(b => b.style.border = '3px solid transparent');
+  event.target.style.border = '3px solid #333';
+}
+</script>
+{% endblock %}
+

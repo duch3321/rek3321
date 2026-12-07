@@ -1,0 +1,137 @@
+{% extends "tracker/base.html" %}
+{% block title %}{{ pb.name }}{% endblock %}
+{% block page_title %}{{ pb.emoji }} {{ pb.name }}{% endblock %}
+
+{% block top_actions %}
+<a href="{% url 'piggybank_list' %}" class="btn btn-secondary btn-sm">← Back</a>
+<a href="{% url 'piggybank_edit' pb.pk %}" class="btn btn-ghost btn-sm">✏️ Edit</a>
+<a href="{% url 'piggybank_delete' pb.pk %}" class="btn btn-danger btn-sm">🗑️</a>
+{% endblock %}
+
+{% block content %}
+<div class="split-grid">
+
+  <!-- Left: Progress card -->
+  <div>
+    <div class="card" style="background: linear-gradient(135deg, {{ pb.color }}18, {{ pb.color }}08); border-color: {{ pb.color }}33;">
+      <div style="text-align: center; padding: 16px 0;">
+        <div style="font-size: 64px; margin-bottom: 12px;">{{ pb.emoji }}</div>
+        <h2 style="font-size: 22px; font-weight: 800; margin-bottom: 4px;">{{ pb.name }}</h2>
+        {% if pb.description %}<p style="color: var(--text-muted); font-size: 14px; margin-bottom: 16px;">{{ pb.description }}</p>{% endif %}
+
+        {% if pb.is_completed %}
+        <div style="background: var(--income-bg); color: var(--income-color); padding: 8px 16px; border-radius: 100px; font-weight: 700; display: inline-block; margin-bottom: 16px;">🎉 Goal Reached!</div>
+        {% endif %}
+
+        <!-- Big Progress -->
+        <div style="margin: 20px 0 16px;">
+          <div class="piggy-detail-amount" style="color: {{ pb.color }};">{{ currency_symbol }}{{ pb.current_amount|floatformat:2 }}</div>
+          <div style="font-size: 15px; color: var(--text-muted); margin-top: 4px;">of {{ currency_symbol }}{{ pb.goal_amount|floatformat:2 }} goal</div>
+        </div>
+
+        <div class="progress-bar-wrap" style="height: 12px; margin-bottom: 10px;">
+          <div class="progress-bar-fill" style="width: {{ pb.progress_percent }}%; background: {{ pb.color }};"></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600;">
+          <span style="color: {{ pb.color }};">{{ pb.progress_percent }}% saved</span>
+          <span style="color: var(--text-muted);">{{ currency_symbol }}{{ pb.remaining_amount|floatformat:2 }} remaining</span>
+        </div>
+      </div>
+
+      {% if pb.deadline %}
+      <div class="divider"></div>
+      <div style="text-align: center;">
+        <div style="font-size: 13px; color: var(--text-muted);">Deadline</div>
+        <div style="font-weight: 700; margin-top: 2px;">{{ pb.deadline|date:"F d, Y" }}</div>
+        {% if pb.days_remaining is not None %}
+        <div style="font-size: 13px; margin-top: 2px; color: {% if pb.days_remaining < 0 %}var(--expense-color){% elif pb.days_remaining <= 7 %}#f59e0b{% else %}var(--text-muted){% endif %};">
+          {% if pb.days_remaining > 0 %}{{ pb.days_remaining }} days left
+          {% elif pb.days_remaining == 0 %}🔥 Today!
+          {% else %}⚠️ {{ pb.days_overdue }} days overdue{% endif %}
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Contribute Form -->
+    {% if not pb.is_completed %}
+    <div class="card" style="margin-top: 16px;">
+      <div class="card-title mb-4">Add Money</div>
+      <form method="post" action="{% url 'piggybank_contribute' pb.pk %}">
+        {% csrf_token %}
+        <div class="tabs mb-4" style="margin-bottom: 16px;">
+          <button type="button" onclick="setContribType('deposit')" class="tab-btn active" id="contrib-deposit">💚 Deposit</button>
+          <button type="button" onclick="setContribType('withdraw')" class="tab-btn" id="contrib-withdraw">🔴 Withdraw</button>
+        </div>
+        <input type="hidden" name="type" id="contrib-type" value="deposit">
+        <div class="form-group">
+          <label class="form-label">Amount</label>
+          <div style="position: relative;">
+            <span style="position:absolute; left:14px; top:50%; transform:translateY(-50%); font-weight:600; color: var(--text-secondary);">{{ currency_symbol }}</span>
+            <input name="amount" type="number" step="0.01" min="0.01" class="form-input" style="padding-left: 32px; font-size: 20px; font-weight: 700;" placeholder="0.00" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Note (optional)</label>
+          <input name="note" type="text" class="form-input" placeholder="e.g. Birthday money">
+        </div>
+        <input name="date" type="hidden" id="contrib-date" value="">
+        <button type="submit" class="btn btn-primary w-full" style="justify-content: center;" id="contrib-btn">
+          💚 Add Deposit
+        </button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Right: History -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Transaction History</span>
+      <span class="text-muted text-sm">{{ contributions|length }} entries</span>
+    </div>
+    {% if contributions %}
+    <div class="txn-list">
+      {% for contrib in contributions %}
+      <div class="txn-item">
+        <div class="txn-emoji" style="background: {% if contrib.type == 'deposit' %}var(--income-bg){% else %}var(--expense-bg){% endif %};">
+          {% if contrib.type == 'deposit' %}💚{% else %}🔴{% endif %}
+        </div>
+        <div class="txn-info">
+          <div class="txn-name">{{ contrib.type|capfirst }}{% if contrib.note %} — {{ contrib.note }}{% endif %}</div>
+          <div class="txn-date">{{ contrib.date|date:"M d, Y" }}</div>
+        </div>
+        <div class="txn-amount {% if contrib.type == 'deposit' %}income{% else %}expense{% endif %}">
+          {% if contrib.type == 'deposit' %}+{% else %}−{% endif %}{{ currency_symbol }}{{ contrib.amount|floatformat:2 }}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding: 40px 20px;">
+      <div class="empty-icon">💸</div>
+      <h3>No contributions yet</h3>
+      <p>Start adding money to your piggy bank!</p>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('contrib-date').value = new Date().toISOString().split('T')[0];
+function setContribType(type) {
+  document.getElementById('contrib-type').value = type;
+  document.getElementById('contrib-deposit').classList.toggle('active', type === 'deposit');
+  document.getElementById('contrib-withdraw').classList.toggle('active', type === 'withdraw');
+  const btn = document.getElementById('contrib-btn');
+  btn.textContent = type === 'deposit' ? '💚 Add Deposit' : '🔴 Withdraw';
+  btn.className = type === 'deposit' ? 'btn btn-success w-full' : 'btn btn-danger w-full';
+  btn.style.justifyContent = 'center';
+}
+</script>
+{% endblock %}
+
